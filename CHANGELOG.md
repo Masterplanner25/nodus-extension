@@ -24,6 +24,14 @@ Versioning: [Semantic Versioning](https://semver.org)
   fails unless it equals the installed version; the header comment no longer
   repeats it. Bump `nd/index.nd` with the other version places at release.
 
+- **A relative `extension_dir` loaded, then the first `invoke()` failed** (#7). The
+  runner checked `extension.py` existed relative to the parent's cwd, then launched
+  the child with `cwd=extension_dir` and the same relative path, so the child looked
+  for `dir/dir/extension.py` and died. The directory is now resolved once, in
+  `SubprocessRunner`, so `ExtensionHost`, `ExtensionRegistry.load` and `ext_load`
+  all work with a relative path. A worker that closes stdout now reports its exit
+  code and stderr instead of only "closed stdout unexpectedly".
+
 ## [0.1.2] — 2026-08-17
 
 ### Fixed
