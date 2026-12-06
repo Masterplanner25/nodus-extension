@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from nodus_extension.capabilities import Capability, CapabilityGate
-from nodus_extension.errors import RegistryError, SandboxError
+from nodus_extension.errors import InvokeError, RegistryError, SandboxError
 from nodus_extension.manifest import ExtensionManifest, load_manifest
 from nodus_extension.runner.base import SandboxRunner
 from nodus_extension.runner.subprocess import SubprocessRunner
@@ -54,9 +54,26 @@ class ExtensionHost:
         self._loaded = False
 
     def invoke(self, tool_name: str, args: dict[str, Any] | None = None) -> Any:
-        if not self._loaded or self._runner is None or self._gate is None:
+        if (
+            not self._loaded
+            or self._runner is None
+            or self._gate is None
+            or self._manifest is None
+        ):
             raise SandboxError("extension is not loaded; call load() first")
         self._gate.require(Capability.tool_invoke)
+        # #8: the manifest's surfaces.tools is the extension's declared surface,
+        # what describe() lists and what a host reviews. A tool the worker
+        # registers without declaring it is refused here, before the worker is
+        # asked. Every entry point (ExtensionRegistry.invoke, ext_invoke, the
+        # CLI) comes through this method.
+        declared = [t.name for t in self._manifest.surfaces.tools]
+        if tool_name not in declared:
+            raise InvokeError(
+                f"tool {tool_name!r} is not declared in the manifest of "
+                f"{self._manifest.name!r} (surfaces.tools: {declared})",
+                tool_name=tool_name,
+            )
         return self._runner.invoke(tool_name, args or {})
 
     def describe(self) -> dict:

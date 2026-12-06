@@ -40,6 +40,14 @@ Versioning: [Semantic Versioning](https://semver.org)
   run fails with that message. **Not additive:** a call that used to run now fails,
   so the next release is a minor.
 
+- **A tool the manifest does not declare can no longer be invoked** (#8).
+  `ExtensionHost.invoke` checked only the `tool.invoke` capability and forwarded any
+  name, so a tool the worker registered without listing it in `surfaces.tools` ran,
+  although `describe()` did not show it. It is now refused with `InvokeError` before
+  the worker is asked, through every entry point (`ExtensionRegistry.invoke`,
+  `ext_invoke`, the CLI). **Not additive:** a call that used to run now fails; declare
+  the tool in the manifest. The declared `schema` is still not applied to `args` (#16).
+
 ## [0.1.2] — 2026-08-17
 
 ### Fixed

@@ -79,6 +79,10 @@ PYTHONPATH="C:/dev/Coding Language/src" .venv/Scripts/python.exe nodus.py fmt --
   (`docs/design/06-deferred.md`).
 - **An extension must declare `tool.invoke`** to have its tools called
   (`ExtensionHost`, via `CapabilityGate`).
+- **Only tools in the manifest's `surfaces.tools` can be invoked** (#8):
+  `ExtensionHost.invoke` refuses any other name with `InvokeError` before the worker
+  is asked. It is the one place every entry point goes through. The declared
+  `schema` is not applied to `args` (#16).
 - **The no-new-opcodes test asserts this package leaves nodus-lang's opcode set
   alone**, not nodus-lang's `BYTECODE_VERSION`. It used to pin `== 4` and nodus-lang
   5.17.0 turned it red (PR #4). Do not reintroduce a check on nodus-lang's numbers.
