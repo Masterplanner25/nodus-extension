@@ -167,8 +167,11 @@ In Python, `invoke` takes a dict and returns the tool's return value; the args
 are serialized over NDJSON to the extension's subprocess. Only the `.nd`
 `ext_invoke` takes a JSON string.
 
-The host does not check `tool_name` against the manifest's declared `surfaces`:
-any tool the worker registered with `register_tool()` can be invoked.
+Only tools declared in the manifest's `surfaces.tools` can be invoked. A tool the
+worker registers with `register_tool()` but the manifest does not declare is
+refused with `InvokeError` before the worker is asked (since #8), so the manifest
+is the complete list of what can run. The declared `schema` is not yet applied to
+`args` (#16).
 
 ---
 
