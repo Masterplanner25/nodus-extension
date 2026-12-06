@@ -4,7 +4,12 @@ from __future__ import annotations
 import io
 import json
 import pathlib
+from typing import TYPE_CHECKING
+
 import pytest
+
+if TYPE_CHECKING:
+    from nodus_extension.runner.subprocess import SubprocessRunner
 
 FIXTURE_DIR = pathlib.Path(__file__).parent / "fixtures" / "hello-ext"
 
@@ -73,7 +78,7 @@ class TestWorkerProtocol:
         stdin = io.StringIO("\n\n\n" + json.dumps({"id": "1", "op": "invoke", "name": "test.echo", "args": {"msg": "x"}}) + "\n" + json.dumps({"op": "shutdown"}) + "\n")
         stdout = io.StringIO()
         run_loop(stdin=stdin, stdout=stdout)
-        results = [json.loads(l) for l in stdout.getvalue().splitlines() if l.strip()]
+        results = [json.loads(line) for line in stdout.getvalue().splitlines() if line.strip()]
         assert len(results) == 1
         assert results[0]["ok"] is True
 

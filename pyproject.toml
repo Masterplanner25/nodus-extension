@@ -44,6 +44,13 @@ Changelog = "https://github.com/Masterplanner25/nodus-extension/blob/main/CHANGE
 packages = ["src/nodus_extension"]
 artifacts = ["src/nodus_extension/nd/*.nd"]
 
+# Stated, not inherited: ruff 0.17 widened its default rule set (import order,
+# pyupgrade, blind except, ...), so "ruff is clean" depended on which ruff was
+# installed. These are the rules this repo is held to. Widening them is a
+# change of its own, not a side effect of an upgrade.
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]

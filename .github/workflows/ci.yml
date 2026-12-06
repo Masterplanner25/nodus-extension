@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # `test` is the required status check on `main` (branch protection). Rename
+  # the job and the protection rule has to change with it, or every PR waits
+  # forever on a check that never reports.
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # actions/checkout v4.3.1
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # actions/setup-python v5.6.0
+        with:
+          # Every version the classifiers in pyproject.toml claim. The last one
+          # listed becomes `python`: 3.11, the requires-python floor, which the
+          # build and wheel steps below use. One job on purpose: a matrix would
+          # rename the check to `test (3.11)` and so on.
+          python-version: |
+            3.13
+            3.12
+            3.11
+
+      # nodus-lang comes from PyPI as a declared dependency, so this runs the
+      # suite against the published release. nodus-lang's own Gate 10a runs it
+      # against nodus-lang's working tree before each nodus-lang upload.
+      - name: Install
+        run: python -m pip install -e ".[dev]" ruff==0.17.6
+
+      - name: Ruff
+        run: python -m ruff check .
+
+      # The shipped .nd module, checked by the published formatter (the one a
+      # user's `nodus fmt` runs), not a reconstruction of it.
+      - name: nodus fmt --check on the .nd module
+        run: python -m nodus fmt --check src/nodus_extension/nd/index.nd
+
+      # The suite spawns real extension subprocesses. Coverage enforces
+      # pyproject's fail_under.
+      - name: Pytest (3.11), with coverage
+        run: python -m pytest -q --cov=nodus_extension --cov-report=term
+
+      - name: Pytest (3.12, 3.13)
+        run: |
+          for v in 3.12 3.13; do
+            python$v -m pip install --quiet -e ".[dev]"
+            python$v -m pytest -q
+          done
+
+      # The release uploads these files as built, so check here that they
+      # build and that PyPI will accept the metadata.
+      - name: Build and check the distribution
+        run: |
+          python -m pip install --quiet build twine
+          python -m build
+          python -m twine check dist/*
+
+      # Installed with no extras, from /tmp so the checkout cannot shadow it:
+      # - the wheel must carry nd/index.nd (hatch `artifacts`); without it
+      #   `import "nodus-extension"` fails;
+      # - nodus-sdk imports attach_to_runtime and ExtensionRegistry by these
+      #   module paths.
+      - name: Installed wheel smoke test
+        run: |
+          python -m venv /tmp/wheel-venv
+          /tmp/wheel-venv/bin/python -m pip install --quiet "$(ls dist/*.whl)"
+          cd /tmp
+          /tmp/wheel-venv/bin/python -c "
+          import importlib.resources
+          import nodus_extension
+          assert '/tmp/wheel-venv/' in nodus_extension.__file__, nodus_extension.__file__
+          assert importlib.resources.files('nodus_extension').joinpath('nd/index.nd').is_file(), 'nd/index.nd missing from wheel'
+          from nodus_extension.nodus_bindings import attach_to_runtime
+          from nodus_extension.registry import ExtensionRegistry
+          from nodus import NodusRuntime
+          rt = NodusRuntime(timeout_ms=None)
+          attach_to_runtime(rt, ExtensionRegistry())
+          r = rt.run_source('import \"nodus-extension\"\nprint(ext_list())')
+          assert r['ok'], r.get('error')
+          assert r['stdout'].strip() == '[]', r['stdout']
+          print('ok', nodus_extension.__version__, nodus_extension.__file__)
+          "

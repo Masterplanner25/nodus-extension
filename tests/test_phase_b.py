@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import pathlib
-import tempfile
 import pytest
 
 FIXTURE_DIR = pathlib.Path(__file__).parent / "fixtures" / "hello-ext"

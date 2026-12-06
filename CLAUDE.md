@@ -40,9 +40,21 @@ PYTHONPATH="C:/dev/Coding Language/src" "C:/dev/Coding Language/.venv/Scripts/py
 `pyproject.toml` sets `pythonpath = ["src"]`; the language repo's `.venv` also has
 this package installed editable. The `PYTHONPATH` prefix runs the suite against the
 nodus-lang working tree, as Gate 10a does. The suite spawns real extension
-subprocesses (`tests/fixtures/hello-ext`), so it takes tens of seconds. **There is no
-CI in this repo**; a local run is the only check before merge. `ruff check .` is not
-clean today.
+subprocesses (`tests/fixtures/hello-ext`), so it takes tens of seconds. Run the whole
+suite and ruff before pushing.
+
+**CI** (`.github/workflows/ci.yml`, since 2026-12-06) runs one job, `test`, on every push
+and PR. It installs `.[dev]` on Python 3.11 (the floor), with nodus-lang from PyPI, so
+it tests against the published release; nodus-lang's Gate 10a tests the working tree.
+It runs ruff (pinned in CI; its rules are stated in `pyproject.toml`, so a newer ruff
+cannot change the verdict), `nodus fmt --check` on `nd/index.nd` with the published
+formatter, and pytest with coverage (pyproject's `fail_under`). It runs pytest again on
+3.12 and 3.13, builds the wheel and sdist, runs `twine check`, and installs the wheel
+outside the checkout: `nd/index.nd` must be in it, `attach_to_runtime` and
+`ExtensionRegistry` must import from the paths nodus-sdk uses, and
+`import "nodus-extension"` must work from `.nd`. `test` is the required status check
+on `main`, and the branch must be up to date with `main`. The protection applies to
+admins too. Renaming the job means changing the protection rule in the same change.
 
 `.nd` files here are formatted with the language repo's formatter, never `nodus.exe`:
 
@@ -51,7 +63,7 @@ cd "C:\dev\Coding Language"
 PYTHONPATH="C:/dev/Coding Language/src" .venv/Scripts/python.exe nodus.py fmt --check "C:/dev/nodus-extension/src/nodus_extension/nd/index.nd"
 ```
 
-`src/nodus_extension/nd/index.nd` does not pass that check today.
+`src/nodus_extension/nd/index.nd` passes it, and CI checks that it still does.
 
 ## Rules
 
