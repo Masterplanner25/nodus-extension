@@ -107,7 +107,7 @@ PYTHONPATH="C:/dev/Coding Language/src" .venv/Scripts/python.exe nodus.py fmt --
 
 1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] — date`; bump the version places.
 2. Run the suite against the nodus-lang working tree. PR to `main` and merge it.
-3. From a clean tree, clear `dist/` (it holds the 0.1.2 build), then
+3. From a clean tree, clear `dist/` (it holds older builds), then
    `python -m build` → `python -m twine check dist/*`. Confirm the wheel contains
    `nodus_extension/nd/index.nd` (`artifacts` in `pyproject.toml`); without it
    `import "nodus-extension"` fails.
@@ -119,9 +119,8 @@ PYTHONPATH="C:/dev/Coding Language/src" .venv/Scripts/python.exe nodus.py fmt --
 
 ## Repo mechanics
 
-- **Default branch is `main`**; it requires a PR. Branch, PR, the user merges.
-  `origin/release/0.1.2`, `origin/chore/float-nodus-lang-cap` and the other remote
-  branches are leftovers of merged PRs.
+- **Default branch is `main`**; it requires a PR and the `test` check. Branch, PR, the
+  user merges. Branches are deleted on merge; `main` is the only remote branch.
 - Commit with the `Co-Authored-By: Claude <model you are running> <noreply@anthropic.com>`
   trailer.
 - A commit or PR body with `fix`/`close`/`resolve` before `#N` closes issue N on merge,

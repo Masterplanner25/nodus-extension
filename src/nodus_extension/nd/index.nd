@@ -3,7 +3,7 @@
 // Usage: call attach_to_runtime(runtime, registry) from Python before running scripts
 // that import this module. The _ext_* host functions are registered by attach_to_runtime.
 // _version must equal the package version; tests/test_version_strings.py fails otherwise.
-let _version = "0.1.2"
+let _version = "0.2.0"
 
 fn ext_load(path) {
     return _ext_load(path)
