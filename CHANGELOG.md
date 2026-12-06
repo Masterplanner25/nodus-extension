@@ -32,6 +32,14 @@ Versioning: [Semantic Versioning](https://semver.org)
   all work with a relative path. A worker that closes stdout now reports its exit
   code and stderr instead of only "closed stdout unexpectedly".
 
+- **`ext_invoke` refuses malformed args JSON instead of running the tool with `{}`**
+  (#9). A typo such as `"{name: Bob}"` ran the tool with no arguments and returned a
+  normal-looking result, and JSON that was not an object passed through unchecked.
+  Now only an empty string means `{}`; malformed JSON, a non-object, or a non-string
+  raises `InvokeError` naming the tool, before the worker is asked, and the `.nd`
+  run fails with that message. **Not additive:** a call that used to run now fails,
+  so the next release is a minor.
+
 ## [0.1.2] — 2026-08-17
 
 ### Fixed

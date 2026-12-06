@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any, TYPE_CHECKING
 
+from nodus_extension.errors import InvokeError
+
 if TYPE_CHECKING:
     from nodus_extension.registry import ExtensionRegistry
 
@@ -52,10 +54,35 @@ def _load(registry: "ExtensionRegistry", path: str) -> str:
     return manifest.name
 
 
-def _invoke(registry: "ExtensionRegistry", name: str, tool: str, args_json: str) -> str:
+def _parse_args_json(args_json: Any, tool: str) -> dict[str, Any]:
+    """The tool's arguments from ``ext_invoke``'s JSON string, or a refusal.
+
+    Only ``None`` or the empty string means "no arguments". Malformed JSON used to
+    become ``{}``, so a typo ran the tool with no arguments and returned a
+    normal-looking result (#9); JSON that is not an object passed through
+    unchecked. Both now raise before anything reaches the worker.
+    """
+    if args_json is None or args_json == "":
+        return {}
+    if not isinstance(args_json, str):
+        raise InvokeError(
+            f"ext_invoke args must be a JSON object string such as '{{\"key\": 1}}', "
+            f"got {type(args_json).__name__}",
+            tool_name=tool,
+        )
     try:
-        args = json.loads(args_json) if args_json else {}
-    except json.JSONDecodeError:
-        args = {}
+        args = json.loads(args_json)
+    except json.JSONDecodeError as exc:
+        raise InvokeError(f"ext_invoke args are not valid JSON: {exc}", tool_name=tool) from exc
+    if not isinstance(args, dict):
+        raise InvokeError(
+            f"ext_invoke args must be a JSON object, got {type(args).__name__}: {args_json}",
+            tool_name=tool,
+        )
+    return args
+
+
+def _invoke(registry: "ExtensionRegistry", name: str, tool: str, args_json: str) -> str:
+    args = _parse_args_json(args_json, tool)
     result = registry.invoke(name, tool, args)
     return json.dumps(result)
