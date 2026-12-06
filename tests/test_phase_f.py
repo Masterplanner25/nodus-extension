@@ -57,7 +57,6 @@ class TestExtensionRegistry:
             r.unload("test.hello")
 
     def test_list_returns_all(self, tmp_path):
-        import sys
         src_root = str(pathlib.Path(__file__).parent.parent / "src")
         ext_data = {
             "name": "test.second", "version": "1.0.0", "description": "second",

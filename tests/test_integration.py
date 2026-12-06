@@ -20,10 +20,9 @@ class TestFullWorkflow:
         attach_to_runtime(runtime, registry)
 
         try:
-            fixture_path = FIXTURE_DIR.replace("\\", "/")
-            result = runtime.run_source(f'''
+            result = runtime.run_source('''
 import "nodus-extension"
-let r = ext_invoke("test.hello", "test.hello.greet", "{{}}")
+let r = ext_invoke("test.hello", "test.hello.greet", "{}")
 print(r)
 ''')
             assert result["ok"], result["errors"]
@@ -45,7 +44,6 @@ print(r)
 
     def test_tool_bridge_and_nodus_invocation(self):
         from nodus import NodusRuntime
-        from nodus_extension import ExtensionRegistry
         from nodus_extension.bridge import register_extension_tools
         from nodus_extension.host import ExtensionHost
 
@@ -61,7 +59,6 @@ print(r)
 
     def test_capability_enforcement_in_full_flow(self, tmp_path):
         import json
-        import sys
         from nodus_extension import ExtensionRegistry, CapabilityError
 
         src_root = str(pathlib.Path(__file__).parent.parent / "src")

@@ -3,7 +3,12 @@ from __future__ import annotations
 
 import json
 import pathlib
+from typing import TYPE_CHECKING
+
 import pytest
+
+if TYPE_CHECKING:
+    from nodus_extension.host import ExtensionHost
 
 FIXTURE_DIR = str(pathlib.Path(__file__).parent / "fixtures" / "hello-ext")
 
@@ -64,7 +69,6 @@ class TestExtensionHost:
     def test_invoke_blocked_without_capability(self, tmp_path):
         from nodus_extension.host import ExtensionHost
         from nodus_extension.errors import CapabilityError
-        import sys
         src_root = str(pathlib.Path(__file__).parent.parent / "src")
         manifest_data = {
             "name": "test.nocap", "version": "1.0.0", "description": "no caps",

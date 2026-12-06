@@ -81,7 +81,7 @@ class SubprocessRunner(SandboxRunner):
             proc = self._proc
             if proc is None or proc.poll() is not None:
                 raise SandboxError(
-                    f"extension subprocess is not running (call start() first)"
+                    "extension subprocess is not running (call start() first)"
                 )
             msg_id = str(uuid.uuid4())
             request = json.dumps({"id": msg_id, "op": "invoke", "name": tool_name, "args": args})

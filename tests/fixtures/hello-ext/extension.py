@@ -6,7 +6,7 @@ import os
 _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, os.path.join(_repo_root, "src"))
 
-from nodus_extension.worker import register_tool, run_loop
+from nodus_extension.worker import register_tool, run_loop  # noqa: E402
 
 
 def greet(args: dict) -> str:
