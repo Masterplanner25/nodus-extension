@@ -28,7 +28,8 @@ PYTHONPATH="src:C:/dev/Coding Language/src" pytest tests/ --cov=nodus_extension 
 
 - Python 3.11+
 - Pydantic v2 for manifest models
-- Extension args are always JSON strings (not dicts) — keep this invariant
+- In Python, tool args are dicts (`ExtensionHost.invoke`, `ExtensionRegistry.invoke`);
+  only the `.nd` `ext_invoke` takes them as a JSON string — keep this invariant
 - Subprocess sandbox is tier 1 (insecure-dev); OCI/VM are v0.2+ tiers
 
 ## Test fixtures

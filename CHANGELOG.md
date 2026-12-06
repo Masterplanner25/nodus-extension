@@ -112,3 +112,7 @@ Versioning: [Semantic Versioning](https://semver.org)
 - nodus-observability integration
 - Extension marketplace/registry discovery
 - Pure `.nd` extensions (v0.1 requires Python)
+
+[0.1.2]: https://pypi.org/project/nodus-extension/0.1.2/
+[0.1.1]: https://github.com/Masterplanner25/nodus-extension/releases/tag/v0.1.1
+[0.1.0]: https://pypi.org/project/nodus-extension/0.1.0/

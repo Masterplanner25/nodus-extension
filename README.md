@@ -1,36 +1,17 @@
 # nodus-extension
 
-> **Status:** v0.1.0 — published on [PyPI](https://pypi.org/project/nodus-extension/).
+> **Status:** v0.1.2 — published on [PyPI](https://pypi.org/project/nodus-extension/).
 
 Typed, versioned, sandboxed extension framework for Nodus agents.
 
 Allows platform operators to let third-party developers extend a Nodus application
-with typed, versioned, sandboxed plugins — registering agent tools without access
-to host runtime internals.
-
-## Quick start — host operator
-
-```python
-from nodus import NodusRuntime
-from nodus_extension import ExtensionRegistry, attach_to_runtime
-
-registry = ExtensionRegistry()
-registry.load("/path/to/my-extension")
-
-runtime = NodusRuntime(timeout_ms=None)
-attach_to_runtime(runtime, registry)
-
-# Scripts can now load and invoke extensions
-result = runtime.run_source('''
-import "nodus-extension"
-let result = ext_invoke("myapp.my-extension", "myapp.greet", "{\"name\": \"Alice\"}")
-print(result)
-''')
-```
+with typed, versioned plugins that register agent tools and run in a separate
+process. In v0.1 that process is the "insecure-dev" sandbox tier: an ordinary
+subprocess with the host user's rights (see [Capabilities](#capabilities)).
 
 ## Quick start — extension developer
 
-Create a directory with `nodus-extension.json` and `extension.py`:
+Create a directory `my-extension/` with `nodus-extension.json` and `extension.py`:
 
 ```json
 {
@@ -46,27 +27,75 @@ Create a directory with `nodus-extension.json` and `extension.py`:
 ```
 
 ```python
+# extension.py
 from nodus_extension.worker import register_tool, run_loop
 
 register_tool("myapp.greet", lambda args: f"Hello, {args['name']}!")
 run_loop()
 ```
 
+`extension.py` is run with the host's Python interpreter, so `nodus-extension`
+must be importable there.
+
+## Quick start — host operator
+
+```python
+import os
+from nodus import NodusRuntime
+from nodus_extension import ExtensionRegistry, attach_to_runtime
+
+registry = ExtensionRegistry()
+registry.load(os.path.abspath("my-extension"))
+
+runtime = NodusRuntime(timeout_ms=None)
+attach_to_runtime(runtime, registry)
+
+# Scripts can now load and invoke extensions
+result = runtime.run_source(r'''
+import "nodus-extension"
+let result = ext_invoke("myapp.greet-extension", "myapp.greet", "{\"name\": \"Alice\"}")
+print(result)
+''')
+print(result["stdout"])
+```
+
+Output:
+
+```
+"Hello, Alice!"
+
+```
+
+`ext_invoke` returns the tool's result as JSON text, hence the quotes. The `.nd`
+source is a raw string (`r'''...'''`) so that the `\"` escapes reach Nodus intact.
+
+**Pass an absolute directory to `load()`.** The worker is started with the
+extension directory as its working directory and the entry point as
+`<dir>/extension.py`, so a relative directory points at a path that does not
+exist: `load()` still succeeds, and the first invoke fails with
+`SandboxError: extension subprocess closed stdout unexpectedly`.
+
 ## Capabilities
 
-| Capability | Grants |
+| Capability | Effect in v0.1 |
 |-----------|--------|
-| `filesystem.read` | read_file, list_dir, exists |
-| `filesystem.write` | write_file, append_file, mkdir |
-| `network.outbound` | std:http outbound calls |
-| `subprocess.run` | std:subprocess |
-| `tool.invoke` | invoke tools in host registry |
-| `memory.read` | read from host memory store |
-| `memory.write` | write to host memory store |
+| `tool.invoke` | **Checked.** Required for the host to invoke any of the extension's tools; without it every invoke raises `CapabilityError` |
+| `filesystem.read` | Declared only |
+| `filesystem.write` | Declared only |
+| `network.outbound` | Declared only |
+| `subprocess.run` | Declared only |
+| `memory.read` | Declared only |
+| `memory.write` | Declared only |
+
+Every capability string is validated when the manifest is parsed, and an unknown
+one is rejected. Only `tool.invoke` is checked at run time. The others are
+recorded in the manifest and in `describe()`, but nothing grants or withholds
+anything based on them: the worker subprocess can read and write files, open
+sockets and start processes whatever it declares.
 
 ## Status
 
-v0.1.0 — published on [PyPI](https://pypi.org/project/nodus-extension/). v0.1 ships subprocess sandbox (insecure-dev tier).
+v0.1.2 — published on [PyPI](https://pypi.org/project/nodus-extension/). v0.1 ships the subprocess sandbox (insecure-dev tier).
 OCI container and VM tiers are v0.2+.
 
 ---
@@ -84,45 +113,83 @@ Requires `nodus-lang>=4.0.0` and `pydantic>=2.0`.
 ## ExtensionRegistry
 
 ```python
+import os
 from nodus_extension import ExtensionRegistry
 
 registry = ExtensionRegistry()
-registry.load("/path/to/my-extension")   # reads nodus-extension.json
-registry.load("/path/to/another-ext")
+manifest = registry.load(os.path.abspath("my-extension"))   # reads nodus-extension.json, starts the worker
 
-ext = registry.get("myapp.my-extension")   # ExtensionHost | None
-all_exts = registry.list_all()             # list[ExtensionHost]
-registry.unload("myapp.my-extension")
+host = registry.lookup("myapp.greet-extension")    # ExtensionHost | None
+print(registry.list())                             # list of describe() dicts
+print(registry.invoke("myapp.greet-extension", "myapp.greet", {"name": "Bob"}))
+registry.unload("myapp.greet-extension")
 ```
+
+Output:
+
+```
+[{'name': 'myapp.greet-extension', 'version': '1.0.0', 'description': 'Greets people', 'abi_version': '1', 'capabilities': ['tool.invoke'], 'provenance': {'origin': 'local', 'trust_class': 'dev', 'owner_class': 'personal'}, 'tools': [{'name': 'myapp.greet', 'description': 'Greet by name', 'schema': {}, 'version': 'v1alpha1', 'returns_schema': {}, 'effects': ['pure']}], 'loaded': True}]
+Hello, Bob!
+```
+
+`load(extension_dir, timeout_s=30.0)` returns the `ExtensionManifest`;
+`timeout_s` is the per-invoke timeout. Loading a name that is already loaded, or
+unloading or invoking one that is not, raises `RegistryError`.
 
 ---
 
 ## ExtensionHost
 
 ```python
-host = registry.get("myapp.my-extension")
+import os
+from nodus_extension import ExtensionHost
 
-host.name           # "myapp.my-extension"
-host.manifest       # ExtensionManifest
-host.gate           # CapabilityGate
+host = ExtensionHost(os.path.abspath("my-extension"))
+host.load()
 
-result = host.invoke("myapp.greet", '{"name": "Alice"}')
-# result is the JSON-decoded return value from the extension
+print(host.name)          # "myapp.greet-extension"
+print(host.is_loaded)     # True
+host.manifest             # ExtensionManifest
+
+print(host.invoke("myapp.greet", {"name": "Alice"}))
+host.unload()
 ```
 
-`invoke` takes args as a JSON string — not a dict. The extension runs in
-a subprocess; the args are serialized over NDJSON IPC.
+Output:
+
+```
+myapp.greet-extension
+True
+Hello, Alice!
+```
+
+In Python, `invoke` takes a dict and returns the tool's return value; the args
+are serialized over NDJSON to the extension's subprocess. Only the `.nd`
+`ext_invoke` takes a JSON string.
+
+The host does not check `tool_name` against the manifest's declared `surfaces`:
+any tool the worker registered with `register_tool()` can be invoked.
 
 ---
 
-## Capabilities
+## Capability gates
 
 ```python
-from nodus_extension import Capability, CapabilityGate
+from nodus_extension import Capability, CapabilityGate, CapabilityError
 
-gate = CapabilityGate({"tool.invoke", "memory.read"})
-gate.has(Capability.TOOL_INVOKE)    # True
-gate.require(Capability.NETWORK_OUTBOUND)  # raises CapabilityError
+gate = CapabilityGate(frozenset({Capability.tool_invoke, Capability.memory_read}))
+print(gate.has(Capability.tool_invoke))    # True
+try:
+    gate.require(Capability.network_outbound)
+except CapabilityError as exc:
+    print(exc)
+```
+
+Output:
+
+```
+True
+extension lacks capability: 'network.outbound'
 ```
 
 ---
@@ -133,11 +200,21 @@ gate.require(Capability.NETWORK_OUTBOUND)  # raises CapabilityError
 from nodus_extension import Provenance, Origin, TrustClass, OwnerClass
 
 prov = Provenance(
-    origin=Origin.LOCAL,
-    trust_class=TrustClass.DEV,
-    owner_class=OwnerClass.PERSONAL,
+    origin=Origin.local,
+    trust_class=TrustClass.dev,
+    owner_class=OwnerClass.personal,
 )
+print(prov.as_dict())
 ```
+
+Output:
+
+```
+{'origin': 'local', 'trust_class': 'dev', 'owner_class': 'personal'}
+```
+
+In a manifest, provenance is the optional `"provenance"` object with the same
+three string fields. It is informational: nothing in the package acts on it.
 
 ---
 
@@ -145,13 +222,15 @@ prov = Provenance(
 
 | Error | When raised |
 |---|---|
-| `ManifestError` | Invalid or missing `nodus-extension.json` |
-| `CapabilityError` | Extension attempts an undeclared capability |
-| `SandboxError` | Subprocess failed to start or exited unexpectedly |
-| `AbiError` | `abi_version` mismatch |
+| `ManifestError` | Missing, invalid or non-validating `nodus-extension.json` |
+| `AbiError` | `abi_version` other than `"1"` |
+| `CapabilityError` | Invoking a tool of an extension that did not declare `tool.invoke` |
+| `SandboxError` | No `extension.py`, the subprocess could not be started, the extension is not loaded, or the worker exited (seen at the next invoke) |
 | `RegistryError` | Duplicate or unknown extension name |
-| `InvokeError` | Extension returned an error response |
-| `TimeoutError` | Invocation exceeded per-invoke timeout |
+| `InvokeError` | The extension returned an error response (including an unregistered tool name) |
+| `TimeoutError` | Invocation exceeded the per-invoke timeout (`nodus_extension.TimeoutError`, not the builtin) |
+
+All are subclasses of `ExtensionError`.
 
 ---
 
@@ -159,7 +238,7 @@ prov = Provenance(
 
 ```bash
 pip install -e ".[dev]"
-PYTHONPATH=src pytest tests/ -q
+pytest tests/ -q
 ```
 
 ---
@@ -167,5 +246,7 @@ PYTHONPATH=src pytest tests/ -q
 ## Known limitations (v0.1)
 
 - **Subprocess sandbox only.** OCI container and VM isolation tiers are v0.2+.
-- `ext_invoke` args are a **JSON string**, not a Nodus map.
-- Extensions must declare `"tool.invoke"` capability to register tools.
+- **Only `tool.invoke` is enforced**; the other capabilities are declarations.
+- `ext_invoke` args are a **JSON string**, not a Nodus map. Malformed JSON is
+  treated as `{}`.
+- Extensions must declare `"tool.invoke"` capability for their tools to be invoked.
