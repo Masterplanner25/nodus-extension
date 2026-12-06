@@ -1,8 +1,9 @@
-// nodus-extension v0.1.0 — typed, versioned, sandboxed extension framework for Nodus
+// nodus-extension — typed, versioned, sandboxed extension framework for Nodus
 //
 // Usage: call attach_to_runtime(runtime, registry) from Python before running scripts
 // that import this module. The _ext_* host functions are registered by attach_to_runtime.
-let _version = "0.1.0"
+// _version must equal the package version; tests/test_version_strings.py fails otherwise.
+let _version = "0.1.2"
 
 fn ext_load(path) {
     return _ext_load(path)

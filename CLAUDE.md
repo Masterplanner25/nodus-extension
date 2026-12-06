@@ -89,12 +89,10 @@ PYTHONPATH="C:/dev/Coding Language/src" .venv/Scripts/python.exe nodus.py fmt --
 
 - `pyproject.toml` (`version =`) and `src/nodus_extension/__init__.py`
   (`__version__`). Tests check these against each other through the metadata.
-- **Stale at 0.1.0 while the package is 0.1.2:** the `--version` string in
-  `src/nodus_extension/__main__.py`, the `let _version = "0.1.0"` and header comment
-  in `src/nodus_extension/nd/index.nd`, and
-  `tests/test_phase_h.py::test_version_accessible_after_import`, which asserts
-  `"0.1.0"` in the guest's `_version`. Bumping the `.nd` value alone turns that test
-  red; change them together.
+- **`src/nodus_extension/nd/index.nd`'s `let _version = "..."` is a third place to
+  bump.** The `.nd` module cannot read Python's metadata, so it holds a literal, and
+  `tests/test_version_strings.py` fails unless it equals the installed version (#10).
+  `--version` reads `__version__` and needs no bump.
 
 ## Release
 

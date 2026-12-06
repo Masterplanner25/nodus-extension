@@ -16,6 +16,14 @@ Versioning: [Semantic Versioning](https://semver.org)
 - Packaging metadata: an SPDX `license = "MIT"` expression with `license-files`
   (`hatchling>=1.27`), keywords, `Typing :: Typed`, and an Issues link on PyPI.
 
+### Fixed
+
+- **`--version` and the `.nd` module's `_version` said 0.1.0 while the package was
+  0.1.2** (#10). `--version` now reads `__version__`. The `.nd` module cannot read
+  Python's metadata, so it keeps a literal, and `tests/test_version_strings.py`
+  fails unless it equals the installed version; the header comment no longer
+  repeats it. Bump `nd/index.nd` with the other version places at release.
+
 ## [0.1.2] — 2026-08-17
 
 ### Fixed

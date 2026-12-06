@@ -103,4 +103,6 @@ print(d)
         runtime, _ = _runtime_with_registry()
         result = runtime.run_source('import "nodus-extension"\nprint(_version)')
         assert result["ok"], result["errors"]
-        assert "0.1.0" in result["stdout"]
+        import importlib.metadata
+
+        assert result["stdout"].strip() == importlib.metadata.version("nodus-extension")

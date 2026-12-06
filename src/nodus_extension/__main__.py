@@ -60,7 +60,9 @@ def main(argv=None):
         prog="nodus-extension",
         description="nodus-extension CLI — manage and invoke Nodus extensions",
     )
-    parser.add_argument("--version", action="version", version="nodus-extension 0.1.0")
+    from nodus_extension import __version__
+
+    parser.add_argument("--version", action="version", version=f"nodus-extension {__version__}")
 
     sub = parser.add_subparsers(dest="command", required=True)
 
