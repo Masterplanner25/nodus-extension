@@ -5,6 +5,13 @@ Versioning: [Semantic Versioning](https://semver.org)
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-06
+
+**A minor, because three calls that used to run now fail** (#8, #9, #16): a tool the
+manifest does not declare, malformed `ext_invoke` JSON, and args that break the
+tool's declared schema. Each is refused before the worker is asked, so the manifest
+is now a complete and enforced description of what an extension can run.
+
 ### Added
 
 - **`py.typed`**: the package's annotations are visible to type checkers. mypy is
@@ -164,6 +171,7 @@ Versioning: [Semantic Versioning](https://semver.org)
 - Extension marketplace/registry discovery
 - Pure `.nd` extensions (v0.1 requires Python)
 
+[0.2.0]: https://github.com/Masterplanner25/nodus-extension/releases/tag/v0.2.0
 [0.1.2]: https://pypi.org/project/nodus-extension/0.1.2/
 [0.1.1]: https://github.com/Masterplanner25/nodus-extension/releases/tag/v0.1.1
 [0.1.0]: https://pypi.org/project/nodus-extension/0.1.0/

@@ -11,9 +11,11 @@ scripts via `import "nodus-extension"`.
 
 ## Status
 
-v0.1.2 — published on PyPI: https://pypi.org/project/nodus-extension/
+v0.2.0 — published on PyPI: https://pypi.org/project/nodus-extension/
 Sandbox tier 1: an ordinary subprocess with the host user's rights. Only the `tool.invoke`
-capability is enforced; the others are declarations. OCI/VM sandbox deferred to v0.2.
+capability is enforced; the others are declarations. Only tools declared in the manifest
+can be invoked, and their args are checked against the declared schema. OCI/VM sandbox
+deferred to a later release.
 
 ## Key Documents
 
@@ -40,10 +42,12 @@ let info = ext_describe(name)                      // JSON text
 
 - Host functions use `_ext_` prefix (`_ext_load`, `_ext_list`, etc.)
 - .nd wrappers use `ext_` prefix; import without `as` (with an alias, the bare `ext_*` names are undefined)
-- `ext_invoke` takes args as JSON string — not a Nodus map; malformed JSON is treated as `{}`
-- `ext_load` needs an absolute path in 0.1.2 (a relative one loads but the first invoke fails)
+- `ext_invoke` takes args as a JSON object string, not a Nodus map; malformed JSON or a
+  non-object raises (since 0.2.0; it was treated as `{}`)
+- `ext_load` takes a relative or absolute path (a relative one failed on the first
+  invoke before 0.2.0)
 - Capability gate: extension must declare `"tool.invoke"` to call tools
-- Subprocess sandbox only in v0.1
+- Subprocess sandbox only (insecure-dev tier)
 
 ## Ecosystem
 

@@ -1,12 +1,12 @@
 # nodus-extension
 
-> **Status:** v0.1.2 — published on [PyPI](https://pypi.org/project/nodus-extension/).
+> **Status:** v0.2.0 — published on [PyPI](https://pypi.org/project/nodus-extension/).
 
 Typed, versioned, sandboxed extension framework for Nodus agents.
 
 Allows platform operators to let third-party developers extend a Nodus application
 with typed, versioned plugins that register agent tools and run in a separate
-process. In v0.1 that process is the "insecure-dev" sandbox tier: an ordinary
+process. That process is the "insecure-dev" sandbox tier: an ordinary
 subprocess with the host user's rights (see [Capabilities](#capabilities)).
 
 ## Quick start — extension developer
@@ -77,7 +77,7 @@ exist: `load()` still succeeds, and the first invoke fails with
 
 ## Capabilities
 
-| Capability | Effect in v0.1 |
+| Capability | Effect |
 |-----------|--------|
 | `tool.invoke` | **Checked.** Required for the host to invoke any of the extension's tools; without it every invoke raises `CapabilityError` |
 | `filesystem.read` | Declared only |
@@ -95,8 +95,8 @@ sockets and start processes whatever it declares.
 
 ## Status
 
-v0.1.2 — published on [PyPI](https://pypi.org/project/nodus-extension/). v0.1 ships the subprocess sandbox (insecure-dev tier).
-OCI container and VM tiers are v0.2+.
+v0.2.0 — published on [PyPI](https://pypi.org/project/nodus-extension/). It ships the subprocess sandbox (insecure-dev tier).
+OCI container and VM tiers are deferred to a later release (`docs/design/06-deferred.md`).
 
 ---
 
@@ -255,7 +255,7 @@ pytest tests/ -q
 
 ## Known limitations (v0.1)
 
-- **Subprocess sandbox only.** OCI container and VM isolation tiers are v0.2+.
+- **Subprocess sandbox only.** OCI container and VM isolation tiers are deferred to a later release (`docs/design/06-deferred.md`).
 - **Only `tool.invoke` is enforced**; the other capabilities are declarations.
 - `ext_invoke` args are a **JSON string** holding an object, not a Nodus map. An
   empty string means no arguments; malformed JSON, or JSON that is not an object,
