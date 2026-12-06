@@ -31,10 +31,14 @@ jobs:
       # suite against the published release. nodus-lang's own Gate 10a runs it
       # against nodus-lang's working tree before each nodus-lang upload.
       - name: Install
-        run: python -m pip install -e ".[dev]" ruff==0.17.6
+        run: python -m pip install -e ".[dev]" ruff==0.17.6 mypy==2.1.0
 
       - name: Ruff
         run: python -m ruff check .
+
+      # The package ships py.typed, so its own types must check.
+      - name: Mypy
+        run: python -m mypy src/nodus_extension --ignore-missing-imports
 
       # The shipped .nd module, checked by the published formatter (the one a
       # user's `nodus fmt` runs), not a reconstruction of it.
@@ -76,6 +80,7 @@ jobs:
           import nodus_extension
           assert '/tmp/wheel-venv/' in nodus_extension.__file__, nodus_extension.__file__
           assert importlib.resources.files('nodus_extension').joinpath('nd/index.nd').is_file(), 'nd/index.nd missing from wheel'
+          assert importlib.resources.files('nodus_extension').joinpath('py.typed').is_file(), 'py.typed missing from wheel'
           from nodus_extension.nodus_bindings import attach_to_runtime
           from nodus_extension.registry import ExtensionRegistry
           from nodus import NodusRuntime

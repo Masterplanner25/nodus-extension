@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,19 +7,23 @@ name = "nodus-extension"
 version = "0.1.2"
 description = "Typed, versioned, sandboxed extension framework for Nodus agents"
 authors = [{ name = "Shawn Knight" }]
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.11"
+keywords = ["nodus", "plugins", "extensions", "sandbox", "agents"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
 ]
 dependencies = [
     "nodus-lang>=4.0.0",
@@ -27,7 +31,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-cov>=5.0"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "mypy>=1.10"]
 
 [project.scripts]
 nodus-extension = "nodus_extension.__main__:main"
@@ -39,6 +43,7 @@ nodus-extension = "nodus_extension.nd.nd:get_nd_root"
 Homepage = "https://github.com/Masterplanner25/nodus-extension"
 Repository = "https://github.com/Masterplanner25/nodus-extension"
 Changelog = "https://github.com/Masterplanner25/nodus-extension/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Masterplanner25/nodus-extension/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nodus_extension"]

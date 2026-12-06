@@ -66,8 +66,9 @@ class SubprocessRunner(SandboxRunner):
         if proc is None or proc.poll() is not None:
             return
         try:
-            proc.stdin.write(json.dumps({"op": "shutdown"}) + "\n")
-            proc.stdin.flush()
+            if proc.stdin is not None:  # always, with stdin=PIPE
+                proc.stdin.write(json.dumps({"op": "shutdown"}) + "\n")
+                proc.stdin.flush()
         except OSError:
             pass
         try:
@@ -85,6 +86,8 @@ class SubprocessRunner(SandboxRunner):
                 )
             msg_id = str(uuid.uuid4())
             request = json.dumps({"id": msg_id, "op": "invoke", "name": tool_name, "args": args})
+            if proc.stdin is None:  # never, with stdin=PIPE; refuse rather than assert
+                raise SandboxError("extension subprocess has no stdin")
             try:
                 proc.stdin.write(request + "\n")
                 proc.stdin.flush()

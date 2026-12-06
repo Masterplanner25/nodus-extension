@@ -54,7 +54,7 @@ class ExtensionHost:
         self._loaded = False
 
     def invoke(self, tool_name: str, args: dict[str, Any] | None = None) -> Any:
-        if not self._loaded or self._runner is None:
+        if not self._loaded or self._runner is None or self._gate is None:
             raise SandboxError("extension is not loaded; call load() first")
         self._gate.require(Capability.tool_invoke)
         return self._runner.invoke(tool_name, args or {})
