@@ -22,11 +22,11 @@ class TestFullWorkflow:
         try:
             result = runtime.run_source('''
 import "nodus-extension"
-let r = ext_invoke("test.hello", "test.hello.greet", "{}")
+let r = ext_invoke("test.hello", "test.hello.greet", "{\\"name\\": \\"World\\"}")
 print(r)
 ''')
             assert result["ok"], result["errors"]
-            assert "Hello" in result["stdout"]
+            assert "Hello, World!" in result["stdout"]
         finally:
             registry.unload("test.hello")
 

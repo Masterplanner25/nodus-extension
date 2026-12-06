@@ -46,7 +46,15 @@ Versioning: [Semantic Versioning](https://semver.org)
   although `describe()` did not show it. It is now refused with `InvokeError` before
   the worker is asked, through every entry point (`ExtensionRegistry.invoke`,
   `ext_invoke`, the CLI). **Not additive:** a call that used to run now fails; declare
-  the tool in the manifest. The declared `schema` is still not applied to `args` (#16).
+  the tool in the manifest.
+
+- **A tool's arguments are checked against its declared `schema`** (#16). `invoke`
+  sent any args to the worker, so a missing required field or a wrong type ran the
+  tool (`{}` and `{"name": 123}` both greeted). It now raises `InvokeError` naming
+  each violation, before the worker is asked. Enforced: `type`, `required`,
+  `properties`, `items`, `enum`; other keywords are ignored and an empty schema
+  accepts anything (README). **Not additive:** a call whose args break the declared
+  schema used to run and now fails; pass what the schema requires or loosen it.
 
 ## [0.1.2] — 2026-08-17
 

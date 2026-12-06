@@ -54,11 +54,11 @@ print(name)
         runtime, registry = _runtime_with_registry()
         try:
             fixture_path = FIXTURE_DIR.replace("\\", "/")
-            # Pass empty args — hello-ext uses "World" as default
+            # `name` is required by greet's declared schema, enforced since #16.
             result = runtime.run_source(f'''
 import "nodus-extension"
 ext_load("{fixture_path}")
-let r = ext_invoke("test.hello", "test.hello.greet", "{{}}")
+let r = ext_invoke("test.hello", "test.hello.greet", "{{\\"name\\": \\"World\\"}}")
 print(r)
 ''')
             assert result["ok"], result["errors"]
