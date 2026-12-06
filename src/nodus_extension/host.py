@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from nodus_extension.args_schema import describe_violations, violations
 from nodus_extension.capabilities import Capability, CapabilityGate
 from nodus_extension.errors import InvokeError, RegistryError, SandboxError
 from nodus_extension.manifest import ExtensionManifest, load_manifest
@@ -67,14 +68,24 @@ class ExtensionHost:
         # registers without declaring it is refused here, before the worker is
         # asked. Every entry point (ExtensionRegistry.invoke, ext_invoke, the
         # CLI) comes through this method.
-        declared = [t.name for t in self._manifest.surfaces.tools]
-        if tool_name not in declared:
+        surfaces = {t.name: t for t in self._manifest.surfaces.tools}
+        if tool_name not in surfaces:
             raise InvokeError(
                 f"tool {tool_name!r} is not declared in the manifest of "
-                f"{self._manifest.name!r} (surfaces.tools: {declared})",
+                f"{self._manifest.name!r} (surfaces.tools: {list(surfaces)})",
                 tool_name=tool_name,
             )
-        return self._runner.invoke(tool_name, args or {})
+        # #16: the declared schema, applied before the worker is asked. The
+        # subset enforced is stated in nodus_extension.args_schema.
+        call_args = args or {}
+        found = violations(call_args, surfaces[tool_name].schema_)
+        if found:
+            raise InvokeError(
+                f"args for {tool_name!r} do not match its declared schema: "
+                f"{describe_violations(found)}",
+                tool_name=tool_name,
+            )
+        return self._runner.invoke(tool_name, call_args)
 
     def describe(self) -> dict:
         if self._manifest is None:

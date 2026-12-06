@@ -170,8 +170,15 @@ are serialized over NDJSON to the extension's subprocess. Only the `.nd`
 Only tools declared in the manifest's `surfaces.tools` can be invoked. A tool the
 worker registers with `register_tool()` but the manifest does not declare is
 refused with `InvokeError` before the worker is asked (since #8), so the manifest
-is the complete list of what can run. The declared `schema` is not yet applied to
-`args` (#16).
+is the complete list of what can run.
+
+Each call's `args` are checked against the tool's declared `schema` before the worker
+is asked (since #16); a violation raises `InvokeError` saying what is wrong, such as
+`args.name: expected string, got integer`. The subset enforced: `type` (one name or a
+list), `required`, `properties` and `items` (recursively), and `enum`. A whole-number
+float counts as an `integer` and a boolean is never a number, as in JSON Schema.
+Other keywords (`additionalProperties`, `minimum`, `pattern`, `$ref`, ...) are
+ignored, not refused, and an empty schema accepts any object.
 
 ---
 
