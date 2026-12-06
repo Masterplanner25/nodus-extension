@@ -5,6 +5,17 @@ Versioning: [Semantic Versioning](https://semver.org)
 
 ## [Unreleased]
 
+### Added
+
+- **`py.typed`**: the package's annotations are visible to type checkers. mypy is
+  clean on the package (five `Optional` uses are now checked explicitly), CI runs
+  it, and the wheel ships the marker.
+
+### Changed
+
+- Packaging metadata: an SPDX `license = "MIT"` expression with `license-files`
+  (`hatchling>=1.27`), keywords, `Typing :: Typed`, and an Issues link on PyPI.
+
 ## [0.1.2] — 2026-08-17
 
 ### Fixed
