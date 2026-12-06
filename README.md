@@ -247,6 +247,7 @@ pytest tests/ -q
 
 - **Subprocess sandbox only.** OCI container and VM isolation tiers are v0.2+.
 - **Only `tool.invoke` is enforced**; the other capabilities are declarations.
-- `ext_invoke` args are a **JSON string**, not a Nodus map. Malformed JSON is
-  treated as `{}`.
+- `ext_invoke` args are a **JSON string** holding an object, not a Nodus map. An
+  empty string means no arguments; malformed JSON, or JSON that is not an object,
+  fails the call with an `InvokeError` (since #9; it used to be treated as `{}`).
 - Extensions must declare `"tool.invoke"` capability for their tools to be invoked.

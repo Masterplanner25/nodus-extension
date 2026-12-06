@@ -72,8 +72,9 @@ PYTHONPATH="C:/dev/Coding Language/src" .venv/Scripts/python.exe nodus.py fmt --
 - **Host functions return strings, not maps.** `ext_list`, `ext_describe` and
   `ext_invoke` return JSON text; `ext_load` returns the extension's name.
 - **`ext_invoke` takes its arguments as a JSON string**, not a Nodus map:
-  `ext_invoke("myext", "tool.name", "{\"key\": \"value\"}")`. Malformed JSON is
-  silently treated as `{}` (`nodus_bindings._invoke`).
+  `ext_invoke("myext", "tool.name", "{\"key\": \"value\"}")`. An empty string
+  means `{}`; malformed JSON or a non-object raises `InvokeError` before the worker is
+  asked (#9, `nodus_bindings._parse_args_json`).
 - **Sandbox tier 1 only** (subprocess, "insecure-dev"). Docker/VM runners are deferred
   (`docs/design/06-deferred.md`).
 - **An extension must declare `tool.invoke`** to have its tools called
