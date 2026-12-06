@@ -15,6 +15,29 @@ from nodus_extension.runner.base import SandboxRunner
 
 _DEFAULT_TIMEOUT_S = 30.0
 _SHUTDOWN_WAIT_S = 2.0
+_STDERR_TAIL_CHARS = 2000
+
+
+def _stderr_tail(proc: subprocess.Popen) -> str:
+    """What a worker that closed stdout wrote to stderr, for the error message.
+
+    Read only once the child has exited, so the read cannot block. A worker that
+    dies at startup (a bad path, an import error) otherwise surfaces as a bare
+    "closed stdout unexpectedly" (#7).
+    """
+    try:
+        proc.wait(timeout=1.0)
+    except subprocess.TimeoutExpired:
+        return ""
+    if proc.stderr is None:
+        return ""
+    try:
+        err = proc.stderr.read().strip()
+    except (OSError, ValueError):
+        return ""
+    if not err:
+        return f" (exit code {proc.returncode})"
+    return f" (exit code {proc.returncode}); stderr:\n{err[-_STDERR_TAIL_CHARS:]}"
 
 
 class SubprocessRunner(SandboxRunner):
@@ -34,7 +57,11 @@ class SubprocessRunner(SandboxRunner):
         timeout_s: float = _DEFAULT_TIMEOUT_S,
         python_executable: str | None = None,
     ) -> None:
-        self._dir = Path(extension_dir)
+        # #7: resolved once, here. `start()` checks the entry exists in the
+        # parent's cwd and launches the child with `cwd=self._dir`; with a
+        # relative path the child looked for dir/dir/extension.py and died, while
+        # the parent's check had passed.
+        self._dir = Path(extension_dir).resolve()
         self._manifest = manifest
         self._timeout_s = timeout_s
         self._python = python_executable or sys.executable
@@ -106,7 +133,10 @@ class SubprocessRunner(SandboxRunner):
                 except OSError as exc:
                     raise SandboxError(f"subprocess stdout read error: {exc}") from exc
                 if line is None:
-                    raise SandboxError("extension subprocess closed stdout unexpectedly")
+                    raise SandboxError(
+                        "extension subprocess closed stdout unexpectedly"
+                        + _stderr_tail(proc)
+                    )
                 line = line.strip()
                 if not line:
                     continue
